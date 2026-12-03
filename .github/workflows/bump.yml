@@ -1,0 +1,81 @@
+name: Bump Vite+
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Compare versions
+        id: v
+        run: |
+          new=$(npm view vite-plus version)
+          old=$(yq '.args.version.default' kit/sbx-vite-plus.yaml)
+          if [[ ! $new =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Unexpected vite-plus version: $new"
+            exit 1
+          fi
+          branch="bump/vite-plus-$new"
+          newest=$(printf '%s\n%s\n' "$old" "$new" | sort -V | tail -n 1)
+          if [ "$new" = "$old" ] || [ "$newest" != "$new" ]; then
+            echo "Kit is on $old, npm has $new. Nothing to do."
+            bump=false
+          elif git ls-remote --exit-code --heads origin "$branch" >/dev/null; then
+            echo "Branch $branch already exists. Nothing to do."
+            bump=false
+          else
+            bump=true
+          fi
+          {
+            echo "old=$old"
+            echo "new=$new"
+            echo "branch=$branch"
+            echo "bump=$bump"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Update version in files
+        if: steps.v.outputs.bump == 'true'
+        env:
+          OLD: ${{ steps.v.outputs.old }}
+          NEW: ${{ steps.v.outputs.new }}
+        run: |
+          old_re=${OLD//./\\.}
+          sed -i "s/default: \"$old_re\"/default: \"$NEW\"/" kit/sbx-vite-plus.yaml
+          sed -i "s/$old_re/$NEW/g" README.md
+          if git diff --quiet; then
+            echo "::error::No file changed"
+            exit 1
+          fi
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        if: steps.v.outputs.bump == 'true'
+
+      - name: Smoke test
+        if: steps.v.outputs.bump == 'true'
+        run: .github/scripts/smoke-test.sh "${{ steps.v.outputs.new }}"
+
+      - name: Open pull request
+        if: steps.v.outputs.bump == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OLD: ${{ steps.v.outputs.old }}
+          NEW: ${{ steps.v.outputs.new }}
+          BRANCH: ${{ steps.v.outputs.branch }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+          git commit -am "chore: bump Vite+ to $NEW"
+          git push origin "$BRANCH"
+          gh pr create --base main --head "$BRANCH" \
+            --title "chore: bump Vite+ to $NEW" \
+            --body "Bumps Vite+ from $OLD to $NEW. The smoke test passed on linux/amd64. Merging publishes \`$NEW\` and \`latest\` to Docker Hub."
