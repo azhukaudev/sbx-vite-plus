@@ -1,0 +1,36 @@
+# syntax=docker/sandbox-kit:3
+schemaVersion: "3"
+kind: mixin
+displayName: Vite+
+description: The Vite+ toolchain (vp) for any sandbox
+sourceUrl: https://github.com/azhukaudev/sbx-vite-plus
+licenses: [MIT]
+
+args:
+  version:
+    default: "1.9.0"
+    pattern: '^[0-9]+\.[0-9]+\.[0-9]+$'
+    description: Vite+ release to install
+    buildArg: VP_VERSION
+
+provides: ["vite-plus@${{ kit.args.version }}"]
+
+capabilities:
+  - type: com.docker.sandbox/network-policy@2
+    config:
+      runtime:
+        allow:
+          - registry.npmjs.org
+          - nodejs.org
+
+  - type: com.docker.sandbox/agent-context@2
+    config:
+      # Three lines, and the agent should see them before it reaches for
+      # npm, so load them directly instead of behind an on-demand link.
+      delivery: inline
+      content: |
+        `vp` is on PATH. Use it instead of npm, pnpm, or yarn:
+        `vp install`, `vp dev`, `vp check`, `vp test`, `vp build`.
+        Run `vp help` for the rest.
+
+dockerfile: sbx-vite-plus.dockerfile
