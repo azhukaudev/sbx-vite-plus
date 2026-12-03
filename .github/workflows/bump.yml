@@ -17,6 +17,8 @@ jobs:
 
       - name: Compare versions
         id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           new=$(npm view vite-plus version)
           old=$(yq '.args.version.default' kit/sbx-vite-plus.yaml)
@@ -26,11 +28,11 @@ jobs:
           fi
           branch="bump/vite-plus-$new"
           newest=$(printf '%s\n%s\n' "$old" "$new" | sort -V | tail -n 1)
-          if [ "$new" = "$old" ] || [ "$newest" != "$new" ]; then
+          if [ "$newest" = "$old" ]; then
             echo "Kit is on $old, npm has $new. Nothing to do."
             bump=false
-          elif git ls-remote --exit-code --heads origin "$branch" >/dev/null; then
-            echo "Branch $branch already exists. Nothing to do."
+          elif [ "$(gh pr list --head "$branch" --state all --json number --jq length)" != "0" ]; then
+            echo "A pull request for $branch already exists. Nothing to do."
             bump=false
           else
             bump=true
@@ -51,10 +53,6 @@ jobs:
           old_re=${OLD//./\\.}
           sed -i "s/default: \"$old_re\"/default: \"$NEW\"/" kit/sbx-vite-plus.yaml
           sed -i "s/$old_re/$NEW/g" README.md
-          if git diff --quiet; then
-            echo "::error::No file changed"
-            exit 1
-          fi
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         if: steps.v.outputs.bump == 'true'
@@ -75,7 +73,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -b "$BRANCH"
           git commit -am "chore: bump Vite+ to $NEW"
-          git push origin "$BRANCH"
+          git push --force origin "$BRANCH"
           gh pr create --base main --head "$BRANCH" \
             --title "chore: bump Vite+ to $NEW" \
             --body "Bumps Vite+ from $OLD to $NEW. The smoke test passed on linux/amd64. Merging publishes \`$NEW\` and \`latest\` to Docker Hub."
