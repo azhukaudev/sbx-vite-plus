@@ -31,31 +31,34 @@ sbx exec vp-test -- vp --version
 sbx rm -f vp-test
 ```
 
-## Publish
+## Releases
 
-Once:
+Two GitHub Actions workflows do the releases:
+
+- **Bump Vite+** runs daily. When npm has a newer `vite-plus`, it smoke-tests the kit with it and opens a PR that bumps the version here.
+- **Release kit** runs when `kit/` changes on `main`. It smoke-tests, then pushes `<version>` and `latest` for `linux/amd64` and `linux/arm64`.
+
+So a release is: merge the bump PR.
+
+A published version tag never moves. A kit change that keeps the same Vite+ version is skipped by the workflow.
+
+One-time setup:
+
+- repo secret `DOCKERHUB_TOKEN`: a Docker Hub token for `azhukaudev` with Read & Write
+- Settings → Actions → General → "Allow GitHub Actions to create and approve pull requests"
+
+### By hand
 
 ```sh
 docker login
 docker buildx create --name kit-builder --driver docker-container --bootstrap
-```
-
-Each release:
-
-```sh
 docker buildx build --builder kit-builder ./kit -f ./kit/sbx-vite-plus.yaml \
   --platform linux/amd64,linux/arm64 --provenance=mode=min --push \
   -t docker.io/azhukaudev/sbx-vite-plus:1.9.0 \
   -t docker.io/azhukaudev/sbx-vite-plus:latest
 ```
 
-## Bump Vite+
-
-1. Change `args.version.default` in [kit/sbx-vite-plus.yaml](kit/sbx-vite-plus.yaml).
-2. Change the version in this README.
-3. Build locally, then publish with the new tag.
-
-To build another version without editing files, add `--build-arg version=<x.y.z>` and tag to match.
+To build another Vite+ version without editing files, add `--build-arg version=<x.y.z>` and tag to match.
 
 ## License
 

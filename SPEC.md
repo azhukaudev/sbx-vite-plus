@@ -88,7 +88,8 @@ SPEC.md                     → this file
 LICENSE
 ```
 
-No test directory. Checks are the commands above.
+No test directory. Checks are the commands above, plus
+`.github/scripts/smoke-test.sh`, which CI runs before every bump PR and push.
 
 ## Code Style
 
@@ -154,7 +155,8 @@ successful multi-platform build plus `sbx kit inspect`.
 - **Always:** pin versions; keep `args.version` default, image tag, and
   README in sync; run levels 1–2 before any push; add only hosts seen
   blocked in `sbx policy log`.
-- **Ask first:** any `--push` to Docker Hub (public, hard to undo); adding
+- **Ask first:** any `--push` to Docker Hub by hand (public, hard to undo;
+  the release workflow pushes only new version tags, after a merged PR); adding
   a capability beyond network policy and agent context; adding allowed
   hosts beyond the npm registry and Node.js downloads; committing.
 - **Never:** wildcard network allow (`*`); credentials or tokens in the
@@ -213,9 +215,17 @@ successful multi-platform build plus `sbx kit inspect`.
 7. **Validation.** `sbx kit validate --offline` cannot build a v3 source
    kit; run it without `--offline`.
 
+## Release Automation (added after V1)
+
+- `.github/workflows/bump.yml` — daily; opens a PR when npm has a newer
+  `vite-plus`, after `.github/scripts/smoke-test.sh` passes with it.
+- `.github/workflows/release.yml` — on `kit/**` changes on `main`; smoke
+  test, then push `<version>` and `latest`. Skips when the version tag is
+  already published, so a published tag never moves.
+- A person still reviews and merges every bump PR.
+
 ## Out of Scope (Deferred)
 
-- CI auto-publish — manual push is enough for now.
 - Project template — the kit is a tool, not a starter.
 - Extra tools — only `vp` and what it brings.
 - Kit signing — not needed for personal use.
