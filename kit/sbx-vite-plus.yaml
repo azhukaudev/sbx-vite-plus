@@ -5,6 +5,7 @@ displayName: Vite+
 description: The Vite+ toolchain (vp) for any sandbox
 sourceUrl: https://github.com/azhukaudev/sbx-vite-plus
 licenses: [MIT]
+version: ${{ kit.args.version }}
 
 args:
   version:
