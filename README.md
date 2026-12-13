@@ -42,9 +42,10 @@ To release, merge the bump PR.
 
 The release workflow never moves a published version tag. It skips a kit change that keeps the same Vite+ version.
 
-The workflows need two things set up once:
+To run the workflows in your own fork, set up three things once:
 
-- Add a repo secret named `DOCKERHUB_TOKEN`. Its value is a Docker Hub token for `azhukaudev` with Read & Write access.
+- In `.github/workflows/release.yml`, change `IMAGE` and the login `username` to your Docker Hub account.
+- Add a repo secret named `DOCKERHUB_TOKEN`. Its value is a Docker Hub access token for that account with Read & Write access.
 - In the repo settings, open Actions, then General, and turn on "Allow GitHub Actions to create and approve pull requests".
 
 ### By hand
@@ -54,8 +55,8 @@ docker login
 docker buildx create --name kit-builder --driver docker-container --bootstrap
 docker buildx build --builder kit-builder ./kit -f ./kit/sbx-vite-plus.yaml \
   --platform linux/amd64,linux/arm64 --provenance=mode=min --push \
-  -t docker.io/azhukaudev/sbx-vite-plus:1.10.0 \
-  -t docker.io/azhukaudev/sbx-vite-plus:latest
+  -t docker.io/<account>/sbx-vite-plus:1.10.0 \
+  -t docker.io/<account>/sbx-vite-plus:latest
 ```
 
 To build another Vite+ version without editing files, add `--build-arg version=<x.y.z>` and use the same version in the tag.
