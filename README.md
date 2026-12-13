@@ -7,7 +7,7 @@ Add the kit to a sandbox and `vp` works without setup. The kit allows the downlo
 ## Use
 
 ```sh
-sbx run claude --kit docker.io/azhukaudev/sbx-vite-plus:1.9.0
+sbx run claude --kit docker.io/azhukaudev/sbx-vite-plus:1.10.0
 ```
 
 Tested with `claude`, `codex`, and `shell`. Needs `sbx` 0.45 or newer.
@@ -54,7 +54,7 @@ docker login
 docker buildx create --name kit-builder --driver docker-container --bootstrap
 docker buildx build --builder kit-builder ./kit -f ./kit/sbx-vite-plus.yaml \
   --platform linux/amd64,linux/arm64 --provenance=mode=min --push \
-  -t docker.io/azhukaudev/sbx-vite-plus:1.9.0 \
+  -t docker.io/azhukaudev/sbx-vite-plus:1.10.0 \
   -t docker.io/azhukaudev/sbx-vite-plus:latest
 ```
 
