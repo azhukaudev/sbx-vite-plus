@@ -9,7 +9,7 @@ version: ${{ kit.args.version }}
 
 args:
   version:
-    default: "1.11.0"
+    default: "1.11.1"
     pattern: '^[0-9]+\.[0-9]+\.[0-9]+$'
     description: Vite+ release to install
     buildArg: VP_VERSION
